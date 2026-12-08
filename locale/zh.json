@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "用量明细",
+    "description": "按轮查看 DSH 会话的 token 消耗与人民币费用；对话里也可以用 token_ledger 工具查询。",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Token ledger",
+    "description": "Per-turn token usage and estimated CNY cost for DSH sessions, plus a token_ledger tool for the agent.",
+    "detail": "docs/DETAIL.md"
+  }
+}
