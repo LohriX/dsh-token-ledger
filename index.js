@@ -54,7 +54,7 @@ export function apply(ctx) {
         message = `${summary}\n\n${renderTable(report.rows.slice(-limit), report.totals)}`
       } else {
         const top = report.bySession.slice(0, 5).map((s) =>
-          `  ${s.session}  ${s.turns} 轮  输出 ${s.output}  未缓存 ${s.uncached}  约 ¥${s.cost.toFixed(4)}`)
+          `  ${s.title || s.session}  ${s.turns} 轮  输出 ${s.output}  未缓存 ${s.uncached}  约 ¥${s.cost.toFixed(4)}`)
         message = `${summary}\n\n按会话 Top ${top.length}：\n${top.join('\n')}\n（要逐轮明细，传 detail=true）`
       }
       return { message, turns: report.rows.length, cost: report.totals.cost }

@@ -64,6 +64,7 @@ window.__ModuleLoader__.load({
     ]
 
     const STORE_KEY = 'dsh-token-ledger:col-widths'
+    const LABEL_KEY = 'dsh-token-ledger:session-label'
 
     function loadWidths() {
       try {
@@ -79,12 +80,17 @@ window.__ModuleLoader__.load({
       } catch { return {} }
     }
 
-    function cellValue(r, key) {
+    function cellValue(r, key, showName) {
       if (key === 'output' || key === 'uncached' || key === 'cacheRead') return fmt(r[key])
       if (key === 'cost') return Number(r.cost || 0).toFixed(4)
       if (key === 'turn') return r.turn
       if (key === 'steps') return r.steps
+      if (key === 'session') return showName ? (r.title || r.session) : r.session
       return r[key]
+    }
+
+    function sessionHint(r) {
+      return r.title ? r.title + ' · ' + r.session : String(r.session)
     }
 
     function useThemeBg() {
@@ -106,7 +112,7 @@ window.__ModuleLoader__.load({
     }
 
     // 表格本体：拖列宽 + 横向滚动 + 首列吸附
-    function LedgerTable({ rows, widths, setWidth, onCommit, bg }) {
+    function LedgerTable({ rows, widths, setWidth, onCommit, bg, showName }) {
       const dragging = useRef(null)
 
       const startResize = (i) => (e) => {
@@ -154,9 +160,9 @@ window.__ModuleLoader__.load({
             COLS.map((c) => h('td', {
               key: c.key,
               'data-s': c.key === 'session' ? '' : undefined,
-              title: c.key === 'session' ? String(r.session) : undefined,
+              title: c.key === 'session' ? sessionHint(r) : undefined,
               style: { textAlign: c.align },
-            }, cellValue(r, c.key))),
+            }, cellValue(r, c.key, showName))),
           ))),
         ))
     }
@@ -170,6 +176,9 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [widths, setWidths] = useState(loadWidths)
       const widthsRef = useRef(widths)
+      const [showName, setShowName] = useState(() => {
+        try { return window.localStorage.getItem(LABEL_KEY) !== 'id' } catch { return true }
+      })
       const [expanded, setExpanded] = useState(false)
       const bg = useThemeBg()
 
@@ -221,11 +230,17 @@ window.__ModuleLoader__.load({
       const rows = (data && data.rows) || []
       const totals = (data && data.totals) || { output: 0, uncached: 0, cacheRead: 0, cost: 0 }
 
+      const changeLabel = useCallback((v) => {
+        const name = v !== 'id'
+        setShowName(name)
+        try { window.localStorage.setItem(LABEL_KEY, name ? 'name' : 'id') } catch { /* ignore */ }
+      }, [])
+
       const exportCsv = () => {
-        const head = ['时间', '会话', '轮次', '步数', '输出token', '未缓存输入', '缓存读token', '估算元']
+        const head = ['时间', '会话名', '会话ID', '轮次', '步数', '输出token', '未缓存输入', '缓存读token', '估算元']
         const lines = [head.join(',')]
         for (const r of rows) {
-          lines.push([r.timeText, '"' + String(r.session).replace(/"/g, '""') + '"', r.turn, r.steps, r.output, r.uncached, r.cacheRead, r.cost].join(','))
+          lines.push([r.timeText, '"' + String(r.title || '').replace(/"/g, '""') + '"', '"' + String(r.session).replace(/"/g, '""') + '"', r.turn, r.steps, r.output, r.uncached, r.cacheRead, r.cost].join(','))
         }
         const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
         const a = document.createElement('a')
@@ -246,15 +261,19 @@ window.__ModuleLoader__.load({
               h('option', { value: '7' }, '最近 7 天'),
               h('option', { value: '30' }, '最近 30 天'),
               h('option', { value: 'all' }, '全部')),
-            h('input', { 'data-tl-in': '', placeholder: '会话过滤（如 onebot / qq）', value: session,
-              onChange: (e) => setSession(e.target.value), style: { width: 190 } }),
+            h('input', { 'data-tl-in': '', placeholder: '过滤（会话名或 id 关键字）', value: session,
+              onChange: (e) => setSession(e.target.value), style: { width: 180 } }),
+            h('select', { 'data-tl-sel': '', value: showName ? 'name' : 'id', title: '会话列显示什么',
+              onChange: (e) => changeLabel(e.target.value) },
+              h('option', { value: 'name' }, '会话列：名字'),
+              h('option', { value: 'id' }, '会话列：会话 ID')),
             h('button', { 'data-tl-btn': '', 'data-primary': '', disabled: busy, onClick: load }, busy ? '读取中…' : '刷新'),
             h('button', { 'data-tl-btn': '', disabled: busy || !rows.length, onClick: exportCsv }, '导出 CSV'),
             h('button', { 'data-tl-btn': '', disabled: !rows.length, onClick: () => setExpanded(true), title: '全屏宽表格' }, '展开'),
             h('button', { 'data-tl-btn': '', 'data-ghost': '', onClick: resetWidths, title: '恢复默认列宽' }, '重置列宽')),
           h('div', { 'data-tl-note': '' },
             '金额按 deepseek-flash 官方价估算：高峰（工作日 9-12、14-18）缓存命中 0.04 / 未命中 2 / 输出 8 元每百万 token，空闲减半。'),
-          h('div', { 'data-tl-hint': '' }, '拖动表头右边缘可调列宽；表格可横向滚动，时间列会吸附在左侧。'),
+          h('div', { 'data-tl-hint': '' }, '拖动表头右边缘可调列宽；会话列可在「名字 / 会话 ID」之间切换；表格可横向滚动，时间列会吸附在左侧。'),
           err ? h('div', { 'data-tl-bad': '' }, '读取失败：' + err) : null,
           h('div', { 'data-tl-cards': '' },
             h('div', { 'data-tl-card': '' }, '轮数', h('b', null, fmt(rows.length))),
@@ -274,7 +293,7 @@ window.__ModuleLoader__.load({
                 })()))
             : null,
           rows.length
-            ? h(LedgerTable, { rows, widths, setWidth, onCommit: commitWidths, bg })
+            ? h(LedgerTable, { rows, widths, setWidth, onCommit: commitWidths, bg, showName })
             : h('div', { 'data-tl-note': '' }, busy ? '读取中…' : '这个范围内没有调用记录。')),
         expanded ? h('div', { 'data-tl-modal': '', onClick: () => setExpanded(false) },
           h('div', { 'data-tl-modal-box': '', onClick: (e) => e.stopPropagation(), style: { background: bg, color: 'inherit' } },
@@ -282,7 +301,7 @@ window.__ModuleLoader__.load({
               h('span', { 'data-tl-modal-title': '' }, '用量明细 · ' + rows.length + ' 轮 · 约 ¥' + Number(totals.cost || 0).toFixed(2)),
               h('button', { 'data-tl-btn': '', 'data-ghost': '', onClick: resetWidths }, '重置列宽'),
               h('button', { 'data-tl-btn': '', onClick: () => setExpanded(false) }, '关闭')),
-            h('div', { 'data-tl-modal-body': '' }, h(LedgerTable, { rows, widths, setWidth, onCommit: commitWidths, bg }))))
+            h('div', { 'data-tl-modal-body': '' }, h(LedgerTable, { rows, widths, setWidth, onCommit: commitWidths, bg, showName }))))
           : null,
       )
     }
