@@ -261,6 +261,7 @@ window.__ModuleLoader__.load({
         h('div', { 'data-tl-root': '', style: { '--tl-bg': bg } },
           h('div', { 'data-tl-top': '' },
             h('span', { 'data-tl-title': '' }, '用量明细'),
+            h('span', { 'data-tl-hint': '' }, 'v0.4.0'),
             h('select', { 'data-tl-sel': '', value: all ? 'all' : String(days), disabled: busy,
               onChange: (e) => { const v = e.target.value; if (v === 'all') { setAll(true) } else { setAll(false); setDays(Number(v)) } } },
               h('option', { value: '1' }, '今天'),
