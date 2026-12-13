@@ -1,13 +1,9 @@
 // dsh-token-ledger —— 宿主半边：token_ledger 工具 + /token-ledger/api 路由
-import { buildReport, fmtDuration, renderTable } from './lib/ledger.js'
+import { buildReport, renderTable } from './lib/ledger.js'
+import { jsonRoute, sendJson, urlOf } from './lib/kit.js'
 
 export const name = 'token-ledger'
 export const inject = ['tools', 'webServer']
-
-function sendJson(res, code, data) {
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-  res.end(JSON.stringify(data))
-}
 
 const RESULT_SCHEMA = {
   type: 'object',
@@ -31,7 +27,7 @@ export function apply(ctx) {
         days: { type: 'integer', description: '最近几天（含今天），默认 1' },
         all: { type: 'boolean', description: '统计全部历史' },
         session: { type: 'string', description: '只保留会话 id 包含该关键字的记录' },
-        detail: { type: 'boolean', description: 'true 时返回逐轮明细表格（更费 token），默认 false' },
+        detail: { type: 'boolean', description: 'true 时返回逐轮明细表（更费 token），默认 false' },
         limit: { type: 'integer', description: 'detail=true 时最多列出多少轮，默认 40' },
       },
     },
@@ -61,36 +57,27 @@ export function apply(ctx) {
     },
   })
 
-  ctx.effect(() => ctx.webServer.register({
-    kind: 'prefix',
+  jsonRoute(ctx, 'token-ledger: /token-ledger/api', {
     path: '/token-ledger',
-    // DSH >= 0.2.3 gates this route at the host admission layer.
-    auth: 'required',
     handler: async (req, res) => {
-      try {
-        const base = `http://${String(req.headers?.host || '127.0.0.1')}`
-        const url = new URL(String(req.url || '/'), base)
-        if (url.pathname !== '/token-ledger/api') {
-          sendJson(res, 404, { ok: false, message: 'not found' })
-          return
-        }
-        const rawDays = Number(url.searchParams.get('days') || 1)
-        const report = await buildReport({
-          days: Number.isFinite(rawDays) && rawDays > 0 ? rawDays : 1,
-          all: url.searchParams.get('all') === '1',
-          session: url.searchParams.get('session') || '',
-        })
-        sendJson(res, 200, {
-          ok: true,
-          range: report.range,
-          totals: report.totals,
-          bySession: report.bySession,
-          daily: report.daily,
-          rows: report.rows,
-        })
-      } catch (error) {
-        sendJson(res, 500, { ok: false, message: String(error?.message || error) })
-      }
+      const url = urlOf(req)
+      if (url.pathname !== '/token-ledger/api') return sendJson(res, 404, { ok: false, message: 'not found' })
+      const rawDays = Number(url.searchParams.get('days') || 1)
+      const report = await buildReport({
+        days: Number.isFinite(rawDays) && rawDays > 0 ? rawDays : 1,
+        all: url.searchParams.get('all') === '1',
+        session: url.searchParams.get('session') || '',
+      })
+      // summary=1 只给汇总（totals/bySession），不带逐轮 rows：面板轮询省流量。
+      const summary = url.searchParams.get('summary') === '1'
+      sendJson(res, 200, {
+        ok: true,
+        range: report.range,
+        totals: report.totals,
+        bySession: report.bySession,
+        daily: report.daily,
+        rows: summary ? [] : report.rows,
+      })
     },
-  }), 'token-ledger: /token-ledger/api')
+  })
 }
