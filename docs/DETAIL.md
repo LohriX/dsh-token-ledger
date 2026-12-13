@@ -4,7 +4,8 @@
 
 ## 功能
 
-- 设置页「用量明细」：今天 / 3 天 / 7 天 / 30 天 / 全部，按会话关键字过滤，表格逐轮展示输出、未缓存输入、缓存读和估算金额，可导出 CSV。
+- 设置页「用量明细」：今天 / 3 天 / 7 天 / 30 天 / 全部，按会话关键字过滤，表格逐轮展示步数、耗时、输出、未缓存输入、缓存读和估算金额，可导出 CSV；卡片含「平均每步耗时」。
+- 与 `dsh-frugal` 联动：页面读取 `/frugal/api`，显示本次引擎运行的折叠次数与省下的字符数，未安装时静默跳过。
 - 对话工具 `token_ledger`：参数 `days`、`all`、`session`、`limit`，返回同样的汇总表格文本，适合让 agent 自己查“今天花了多少”。
 
 ## 计费口径
@@ -16,7 +17,7 @@
 
 ## 数据来源
 
-只读本机 `$DSH_HOME/sessions/**/session.v*.jsonl.zstd`，不上传、不联网。逐轮数据来自日志里的 `turn/start` 与 `assistant/message` 事件。
+只读本机 `$DSH_HOME/sessions/**/session.v*.jsonl.zstd`，不上传、不联网。逐轮数据来自日志里的 `turn/start`、`assistant/message` 与 `turn/end` 事件；耗时 = `turn/end - turn/start`，进行中的回合用最后一个事件时间。`loadRows` 会为每轮补 `durationMs` / `durationText`，`buildReport` 汇总出总耗时与平均每步。
 
 ## 局限
 

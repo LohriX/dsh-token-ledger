@@ -57,6 +57,7 @@ window.__ModuleLoader__.load({
       { key: 'session', label: '会话', align: 'left', w: 240, min: 100 },
       { key: 'turn', label: '轮', align: 'right', w: 52, min: 40 },
       { key: 'steps', label: '步', align: 'right', w: 52, min: 40 },
+      { key: 'duration', label: '耗时', align: 'right', w: 84, min: 56 },
       { key: 'output', label: '输出', align: 'right', w: 96, min: 56 },
       { key: 'uncached', label: '未缓存', align: 'right', w: 104, min: 56 },
       { key: 'cacheRead', label: '缓存读', align: 'right', w: 108, min: 56 },
@@ -85,6 +86,7 @@ window.__ModuleLoader__.load({
       if (key === 'cost') return Number(r.cost || 0).toFixed(4)
       if (key === 'turn') return r.turn
       if (key === 'steps') return r.steps
+      if (key === 'duration') return r.durationText
       if (key === 'session') return showName ? (r.title || r.session) : r.session
       return r[key]
     }
@@ -172,6 +174,7 @@ window.__ModuleLoader__.load({
       const [all, setAll] = useState(false)
       const [session, setSession] = useState('')
       const [data, setData] = useState(null)
+      const [frugal, setFrugal] = useState(null)
       const [err, setErr] = useState('')
       const [busy, setBusy] = useState(false)
       const [widths, setWidths] = useState(loadWidths)
@@ -218,6 +221,10 @@ window.__ModuleLoader__.load({
           const json = await res.json()
           if (!res.ok || !json.ok) throw new Error(json.message || ('HTTP ' + res.status))
           setData(json)
+          fetch('/frugal/api', { credentials: 'same-origin' })
+            .then((res2) => (res2.ok ? res2.json() : null))
+            .then((j) => setFrugal(j && j.ok ? j : null))
+            .catch(() => setFrugal(null))
         } catch (e) {
           setErr(String((e && e.message) || e))
         } finally {
@@ -228,7 +235,7 @@ window.__ModuleLoader__.load({
       useEffect(() => { load() }, [load])
 
       const rows = (data && data.rows) || []
-      const totals = (data && data.totals) || { output: 0, uncached: 0, cacheRead: 0, cost: 0 }
+      const totals = (data && data.totals) || { output: 0, uncached: 0, cacheRead: 0, cost: 0, durationText: '—', avgStepText: '—' }
 
       const changeLabel = useCallback((v) => {
         const name = v !== 'id'
@@ -237,10 +244,10 @@ window.__ModuleLoader__.load({
       }, [])
 
       const exportCsv = () => {
-        const head = ['时间', '会话名', '会话ID', '轮次', '步数', '输出token', '未缓存输入', '缓存读token', '估算元']
+        const head = ['时间', '会话名', '会话ID', '轮次', '步数', '耗时', '输出token', '未缓存输入', '缓存读token', '估算元']
         const lines = [head.join(',')]
         for (const r of rows) {
-          lines.push([r.timeText, '"' + String(r.title || '').replace(/"/g, '""') + '"', '"' + String(r.session).replace(/"/g, '""') + '"', r.turn, r.steps, r.output, r.uncached, r.cacheRead, r.cost].join(','))
+          lines.push([r.timeText, '"' + String(r.title || '').replace(/"/g, '""') + '"', '"' + String(r.session).replace(/"/g, '""') + '"', r.turn, r.steps, r.durationText, r.output, r.uncached, r.cacheRead, r.cost].join(','))
         }
         const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' })
         const a = document.createElement('a')
@@ -273,11 +280,18 @@ window.__ModuleLoader__.load({
             h('button', { 'data-tl-btn': '', 'data-ghost': '', onClick: resetWidths, title: '恢复默认列宽' }, '重置列宽')),
           h('div', { 'data-tl-note': '' },
             '金额按 deepseek-flash 官方价估算：高峰（工作日 9-12、14-18）缓存命中 0.04 / 未命中 2 / 输出 8 元每百万 token，空闲减半。'),
+          h('div', { 'data-tl-note': '' },
+            '耗时 = turn/start 到 turn/end 的墙钟时间（含模型与工具），进行中的回合按最后一个事件算。'),
+          frugal && frugal.stats
+            ? h('div', { 'data-tl-note': '' },
+              '节俭纪律：本次引擎运行折叠 ' + (frugal.stats.folds || 0) + ' 次、省下 ' + Number(frugal.stats.chars || 0).toLocaleString('zh-CN') + ' 字符（设置 → 节俭纪律）。')
+            : null,
           h('div', { 'data-tl-hint': '' }, '拖动表头右边缘可调列宽；会话列可在「名字 / 会话 ID」之间切换；表格可横向滚动，时间列会吸附在左侧。'),
           err ? h('div', { 'data-tl-bad': '' }, '读取失败：' + err) : null,
           h('div', { 'data-tl-cards': '' },
             h('div', { 'data-tl-card': '' }, '轮数', h('b', null, fmt(rows.length))),
             h('div', { 'data-tl-card': '' }, '输出 token', h('b', null, fmt(totals.output))),
+            h('div', { 'data-tl-card': '' }, '平均每步', h('b', null, totals.avgStepText || '—')),
             h('div', { 'data-tl-card': '' }, '未缓存输入', h('b', null, fmt(totals.uncached))),
             h('div', { 'data-tl-card': '' }, '缓存读', h('b', null, fmt(totals.cacheRead))),
             h('div', { 'data-tl-card': '' }, '估算费用（元）', h('b', null, '≈ ' + Number(totals.cost || 0).toFixed(2)))),

@@ -1,9 +1,12 @@
 {
   "name": "dsh-token-ledger",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
   "description": "DSH 用量明细：按轮查看 token 消耗与人民币费用（设置页 + token_ledger 工具）",
+  "scripts": {
+    "test": "node --test test/ledger.test.mjs"
+  },
   "main": "index.js",
   "exports": {
     ".": "./index.js",

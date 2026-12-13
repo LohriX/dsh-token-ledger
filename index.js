@@ -1,5 +1,5 @@
 // dsh-token-ledger —— 宿主半边：token_ledger 工具 + /token-ledger/api 路由
-import { buildReport, renderTable } from './lib/ledger.js'
+import { buildReport, fmtDuration, renderTable } from './lib/ledger.js'
 
 export const name = 'token-ledger'
 export const inject = ['tools', 'webServer']
@@ -48,7 +48,7 @@ export function apply(ctx) {
         session: typeof args?.session === 'string' ? args.session : '',
       })
       const limit = args?.limit && args.limit > 0 ? args.limit : 40
-      const summary = `共 ${report.rows.length} 轮；输出 ${report.totals.output}，未缓存输入 ${report.totals.uncached}，缓存读 ${report.totals.cacheRead}，约 ¥${report.totals.cost}`
+      const summary = `共 ${report.rows.length} 轮；总耗时 ${report.totals.durationText}，平均每步 ${report.totals.avgStepText}；输出 ${report.totals.output}，未缓存输入 ${report.totals.uncached}，缓存读 ${report.totals.cacheRead}，约 ¥${report.totals.cost}`
       let message
       if (args?.detail === true) {
         message = `${summary}\n\n${renderTable(report.rows.slice(-limit), report.totals)}`
