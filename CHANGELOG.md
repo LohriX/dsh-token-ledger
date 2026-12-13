@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- 路由声明 `auth: 'required'`，接入 DSH 宿主准入层（`webServer` 原生鉴权）
+- `engines.dsh` 限定为 `>=0.2.3`，与路由鉴权能力对齐
+
 ## 0.4.0
 
 - 新增逐轮「耗时」列：`turn/start` 到 `turn/end` 的墙钟时间，进行中回合按最后一个事件算

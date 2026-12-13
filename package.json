@@ -1,6 +1,6 @@
 {
   "name": "dsh-token-ledger",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": false,
   "type": "module",
   "description": "DSH 用量明细：按轮查看 token 消耗与人民币费用（设置页 + token_ledger 工具）",
@@ -27,7 +27,8 @@
     "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": ">=0.2.3"
   },
   "keywords": [
     "dsh",

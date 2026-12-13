@@ -64,6 +64,8 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: '/token-ledger',
+    // DSH >= 0.2.3 gates this route at the host admission layer.
+    auth: 'required',
     handler: async (req, res) => {
       try {
         const base = `http://${String(req.headers?.host || '127.0.0.1')}`
