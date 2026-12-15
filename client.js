@@ -236,6 +236,8 @@ window.__ModuleLoader__.load({
 
       const rows = (data && data.rows) || []
       const totals = (data && data.totals) || { output: 0, uncached: 0, cacheRead: 0, cost: 0, durationText: '—', avgStepText: '—' }
+      const official = (data && data.official) || null
+      const officialOk = !!(official && official.ok)
 
       const changeLabel = useCallback((v) => {
         const name = v !== 'id'
@@ -261,7 +263,7 @@ window.__ModuleLoader__.load({
         h('div', { 'data-tl-root': '', style: { '--tl-bg': bg } },
           h('div', { 'data-tl-top': '' },
             h('span', { 'data-tl-title': '' }, '用量明细'),
-            h('span', { 'data-tl-hint': '' }, 'v0.4.0'),
+            h('span', { 'data-tl-hint': '' }, 'v0.5.0'),
             h('select', { 'data-tl-sel': '', value: all ? 'all' : String(days), disabled: busy,
               onChange: (e) => { const v = e.target.value; if (v === 'all') { setAll(true) } else { setAll(false); setDays(Number(v)) } } },
               h('option', { value: '1' }, '今天'),
@@ -280,7 +282,14 @@ window.__ModuleLoader__.load({
             h('button', { 'data-tl-btn': '', disabled: !rows.length, onClick: () => setExpanded(true), title: '全屏宽表格' }, '展开'),
             h('button', { 'data-tl-btn': '', 'data-ghost': '', onClick: resetWidths, title: '恢复默认列宽' }, '重置列宽')),
           h('div', { 'data-tl-note': '' },
-            '金额按 deepseek-flash 官方价估算：高峰（工作日 9-12、14-18）缓存命中 0.04 / 未命中 2 / 输出 8 元每百万 token，空闲减半。'),
+            '本机逐轮明细按 deepseek-flash 官方价估算：高峰（工作日 9-12、14-18）缓存命中 0.04 / 未命中 2 / 输出 8 元每百万 token，空闲减半。'),
+          officialOk
+            ? h('div', { 'data-tl-note': '' },
+              '官方账单来自 DeepSeek 平台用量接口（只读本机 DSH 登录账号，不向页面返回凭据）。平台截至 ' + official.fetchedAtText + '，共 ' + fmt(official.requests) + ' 次请求。逐轮表格与柱状图只含已写入 assistant/message 的主会话调用，不含会话标题、时间线报告、联网搜索等辅助调用，因此本机明细正常会低于官方。')
+            : null,
+          official && !official.ok
+            ? h('div', { 'data-tl-note': '' }, '官方账单未取到：' + official.message + '。当前只显示本机逐轮明细估算。')
+            : null,
           h('div', { 'data-tl-note': '' },
             '耗时 = turn/start 到 turn/end 的墙钟时间（含模型与工具），进行中的回合按最后一个事件算。'),
           frugal && frugal.stats
@@ -295,10 +304,16 @@ window.__ModuleLoader__.load({
             h('div', { 'data-tl-card': '' }, '平均每步', h('b', null, totals.avgStepText || '—')),
             h('div', { 'data-tl-card': '' }, '未缓存输入', h('b', null, fmt(totals.uncached))),
             h('div', { 'data-tl-card': '' }, '缓存读', h('b', null, fmt(totals.cacheRead))),
-            h('div', { 'data-tl-card': '' }, '估算费用（元）', h('b', null, '≈ ' + Number(totals.cost || 0).toFixed(2)))),
+            officialOk
+              ? h('div', { 'data-tl-card': '' }, '官方账单（元）', h('b', { title: '官方精确值 ¥' + Number(official.cost).toFixed(4) + ' · ' + official.models.join('/') }, '¥ ' + Number(official.cost || 0).toFixed(2)))
+              : null,
+            officialOk
+              ? h('div', { 'data-tl-card': '' }, '官方 − 本机（元）', h('b', null, (official.diff >= 0 ? '+¥' : '−¥') + Math.abs(official.diff).toFixed(2)))
+              : null,
+            h('div', { 'data-tl-card': '' }, officialOk ? '本机明细估算（元）' : '本机估算（元）', h('b', null, '≈ ' + Number(totals.cost || 0).toFixed(2)))),
           (data && data.daily && data.daily.length)
             ? h('div', { 'data-tl-chart': '' },
-              h('div', { 'data-tl-chart-title': '' }, '每日费用（元）'),
+              h('div', { 'data-tl-chart-title': '' }, '每日本机明细估算（元）'),
               h('div', { 'data-tl-bars': '' },
                 (() => {
                   const max = Math.max(...data.daily.map((d) => d.cost), 0.0001)
@@ -313,7 +328,7 @@ window.__ModuleLoader__.load({
         expanded ? h('div', { 'data-tl-modal': '', onClick: () => setExpanded(false) },
           h('div', { 'data-tl-modal-box': '', onClick: (e) => e.stopPropagation(), style: { background: bg, color: 'inherit' } },
             h('div', { 'data-tl-modal-head': '' },
-              h('span', { 'data-tl-modal-title': '' }, '用量明细 · ' + rows.length + ' 轮 · 约 ¥' + Number(totals.cost || 0).toFixed(2)),
+              h('span', { 'data-tl-modal-title': '' }, '用量明细 · ' + rows.length + ' 轮 · 本机明细约 ¥' + Number(totals.cost || 0).toFixed(2)),
               h('button', { 'data-tl-btn': '', 'data-ghost': '', onClick: resetWidths }, '重置列宽'),
               h('button', { 'data-tl-btn': '', onClick: () => setExpanded(false) }, '关闭')),
             h('div', { 'data-tl-modal-body': '' }, h(LedgerTable, { rows, widths, setWidth, onCommit: commitWidths, bg, showName }))))
