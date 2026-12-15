@@ -16,6 +16,14 @@ window.__ModuleLoader__.load({
 [data-tl-btn][data-primary]{background:var(--dsh-accent,#4b6bfb);border-color:transparent;color:#fff}
 [data-tl-btn][data-ghost]{border-color:transparent;opacity:.75;padding:5px 8px}
 [data-tl-note]{font-size:12px;opacity:.65;line-height:1.7}
+[data-tl-help]{font-size:12px;opacity:.7;line-height:1.7}
+[data-tl-help]>summary{display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:2px 0;list-style:none;cursor:pointer;user-select:none}
+[data-tl-help]>summary::-webkit-details-marker{display:none}
+[data-tl-help]>summary:before{content:'▸';font-size:10px;opacity:.8}
+[data-tl-help][open]>summary:before{content:'▾'}
+[data-tl-help]>summary:hover{color:var(--dsh-accent,#4b6bfb);opacity:1}
+[data-tl-help-body]{display:flex;flex-direction:column;gap:3px;margin-top:4px;padding-left:12px;border-left:2px solid rgba(128,128,128,.2)}
+[data-tl-help-body] [data-tl-note]{opacity:1}
 [data-tl-cards]{display:flex;gap:10px;flex-wrap:wrap}
 [data-tl-card]{border:1px solid rgba(128,128,128,.22);border-radius:10px;padding:8px 12px;min-width:120px}
 [data-tl-card] b{display:block;font-size:16px;margin-top:2px}
@@ -263,7 +271,7 @@ window.__ModuleLoader__.load({
         h('div', { 'data-tl-root': '', style: { '--tl-bg': bg } },
           h('div', { 'data-tl-top': '' },
             h('span', { 'data-tl-title': '' }, '用量明细'),
-            h('span', { 'data-tl-hint': '' }, 'v0.5.0'),
+            h('span', { 'data-tl-hint': '' }, 'v0.5.1'),
             h('select', { 'data-tl-sel': '', value: all ? 'all' : String(days), disabled: busy,
               onChange: (e) => { const v = e.target.value; if (v === 'all') { setAll(true) } else { setAll(false); setDays(Number(v)) } } },
               h('option', { value: '1' }, '今天'),
@@ -281,22 +289,25 @@ window.__ModuleLoader__.load({
             h('button', { 'data-tl-btn': '', disabled: busy || !rows.length, onClick: exportCsv }, '导出 CSV'),
             h('button', { 'data-tl-btn': '', disabled: !rows.length, onClick: () => setExpanded(true), title: '全屏宽表格' }, '展开'),
             h('button', { 'data-tl-btn': '', 'data-ghost': '', onClick: resetWidths, title: '恢复默认列宽' }, '重置列宽')),
-          h('div', { 'data-tl-note': '' },
-            '本机逐轮明细按 deepseek-flash 官方价估算：高峰（工作日 9-12、14-18）缓存命中 0.04 / 未命中 2 / 输出 8 元每百万 token，空闲减半。'),
-          officialOk
-            ? h('div', { 'data-tl-note': '' },
-              '官方账单来自 DeepSeek 平台用量接口（只读本机 DSH 登录账号，不向页面返回凭据）。平台截至 ' + official.fetchedAtText + '，共 ' + fmt(official.requests) + ' 次请求。逐轮表格与柱状图只含已写入 assistant/message 的主会话调用，不含会话标题、时间线报告、联网搜索等辅助调用，因此本机明细正常会低于官方。')
-            : null,
           official && !official.ok
             ? h('div', { 'data-tl-note': '' }, '官方账单未取到：' + official.message + '。当前只显示本机逐轮明细估算。')
             : null,
-          h('div', { 'data-tl-note': '' },
-            '耗时 = turn/start 到 turn/end 的墙钟时间（含模型与工具），进行中的回合按最后一个事件算。'),
-          frugal && frugal.stats
-            ? h('div', { 'data-tl-note': '' },
-              '节俭纪律：本次引擎运行折叠 ' + (frugal.stats.folds || 0) + ' 次、省下 ' + Number(frugal.stats.chars || 0).toLocaleString('zh-CN') + ' 字符（设置 → 节俭纪律）。')
-            : null,
-          h('div', { 'data-tl-hint': '' }, '拖动表头右边缘可调列宽；会话列可在「名字 / 会话 ID」之间切换；表格可横向滚动，时间列会吸附在左侧。'),
+          h('details', { 'data-tl-help': '' },
+            h('summary', { 'data-tl-help-toggle': '' }, '说明与计价口径'),
+            h('div', { 'data-tl-help-body': '' },
+              h('div', { 'data-tl-note': '' },
+                '本机逐轮明细按 deepseek-flash 官方价估算：高峰（工作日 9-12、14-18）缓存命中 0.04 / 未命中 2 / 输出 8 元每百万 token，空闲减半。'),
+              officialOk
+                ? h('div', { 'data-tl-note': '' },
+                  '官方账单来自 DeepSeek 平台用量接口（只读本机 DSH 登录账号，不向页面返回凭据）。平台截至 ' + official.fetchedAtText + '，共 ' + fmt(official.requests) + ' 次请求。逐轮表格与柱状图只含已写入 assistant/message 的主会话调用，不含会话标题、时间线报告、联网搜索等辅助调用，因此本机明细正常会低于官方。')
+                : null,
+              h('div', { 'data-tl-note': '' },
+                '耗时 = turn/start 到 turn/end 的墙钟时间（含模型与工具），进行中的回合按最后一个事件算。'),
+              frugal && frugal.stats
+                ? h('div', { 'data-tl-note': '' },
+                  '节俭纪律：本次引擎运行折叠 ' + (frugal.stats.folds || 0) + ' 次、省下 ' + Number(frugal.stats.chars || 0).toLocaleString('zh-CN') + ' 字符（设置 → 节俭纪律）。')
+                : null,
+              h('div', { 'data-tl-hint': '' }, '拖动表头右边缘可调列宽；会话列可在「名字 / 会话 ID」之间切换；表格可横向滚动，时间列会吸附在左侧。'))),
           err ? h('div', { 'data-tl-bad': '' }, '读取失败：' + err) : null,
           h('div', { 'data-tl-cards': '' },
             h('div', { 'data-tl-card': '' }, '轮数', h('b', null, fmt(rows.length))),
