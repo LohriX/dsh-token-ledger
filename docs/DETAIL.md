@@ -14,6 +14,7 @@
   - 高峰（北京时间工作日 9:00–12:00、14:00–18:00）：缓存命中 0.04、未命中 2、输出 8
   - 空闲：缓存命中 0.02、未命中 1、输出 4
 - 官方未公开法定节假日表，节假日按工作日近似（略偏高）。
+- `未缓存输入` 直接取 `usage.inputTokens`：DSH 的 token 用量投影把它直接映射为 `uncachedInputTokens`，`cacheReadTokens` 是并列的独立计数，不能再做 `inputTokens - cacheReadTokens`。金额按每条 `assistant/message` 的实际时间逐条累加，避免跨高峰/空闲边界的整轮误计价。
 
 ## 数据来源
 

@@ -26,6 +26,8 @@ DSH（DeepSeek Harness）用量明细插件：在设置页按轮查看 token 消
 
 官方未公开法定节假日表，节假日按工作日近似（略偏高）。
 
+`未缓存输入` 直接取会话事件里的 `usage.inputTokens`（DSH 已把缓存命中单列为 `cacheReadTokens`，不会重复包含在 `inputTokens` 里），金额按每条消息的实际时间逐条累加。
+
 ## 数据来源
 
 只读本机 `$DSH_HOME/sessions/**/session.v*.jsonl.zstd`，不上传、不联网。逐轮数据来自日志里的 `turn/start`、`assistant/message` 与 `turn/end` 事件；耗时用 `turn/end - turn/start`，进行中的回合按最后一个事件时间算。
